@@ -51,6 +51,8 @@ async function transition(id,next){if(!validId(id)||!states.includes(next))throw
  const all=demoRead(),o=all.find(x=>x.id===id);if(!o||!nextStates[o.status]?.includes(next)||next==="cancelled"&&o.payment_status==="paid")throw Error("Invalid transition");o.status=next;demoWrite(all);return publicOrder(o);}
 async function markPaid(id,reference){if(!validId(id)||typeof reference!=="string"||!reference.trim())throw Error("Reference required");if(live){if(!staffToken)throw Error("Sign in required");return rpc("safra_staff_update",{p_id:id,p_status:null,p_paid:true,p_reference:reference.trim()},staffToken);}
  const all=demoRead(),o=all.find(x=>x.id===id);if(!o||!["cooking","ready","served"].includes(o.status)||o.payment_status==="paid")throw Error("Not eligible");o.payment_status="paid";demoWrite(all);return publicOrder(o);}
+async function demoPay(id){if(live)throw Error("Demo only");return markPaid(id,"DEMO");}
+function resetDemo(){if(live)throw Error("Demo only");demoWrite([]);}
 function paymentUrl(){if(!configured)return "";try{const u=new URL(config.kaspiPayUrl);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&(u.hostname==="kaspi.kz"||u.hostname.endsWith(".kaspi.kz"))?u.href:""}catch(e){return ""}}
-g.SAFRA={mode,configured,catalog,uuid,validId,esc,money,ref,normalize,submit,status,login,logout,list,transition,markPaid,paymentUrl,nextStates};
+g.SAFRA={mode,configured,catalog,uuid,validId,esc,money,ref,normalize,submit,status,login,logout,list,transition,markPaid,demoPay,resetDemo,paymentUrl,nextStates};
 })(window);

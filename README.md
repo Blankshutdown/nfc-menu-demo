@@ -23,3 +23,6 @@ https://guide.kaspi.kz/partner/ru/pos/payments/remote/q2022
 https://guide.kaspi.kz/partner/ru/pos/payments/general/q1850
 https://supabase.com/docs/guides/database/postgres/row-level-security
 https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features
+
+## Демонстрация v4.1
+Откройте demo.html: на ПК два экрана рядом, на телефоне переключение вкладок Гость/Кухня. Оформите заказ, примите его на кухне, затем на экране гостя нажмите Kaspi · тестовая оплата. Это симуляция без перехода в банк и без списаний. Для повторного показа используйте «Начать новую демонстрацию».
