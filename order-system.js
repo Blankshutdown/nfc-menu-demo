@@ -26,7 +26,8 @@ function demoRead(){try{const rows=JSON.parse(g.localStorage.getItem(key)||"[]")
 function demoWrite(rows){g.localStorage.setItem(key,JSON.stringify(rows));}
 function ref(id){return String(id).slice(0,8).toUpperCase()}
 function publicOrder(o){return {id:o.id,table_no:o.table_no,items:o.items,total:o.total,status:o.status,payment_status:o.payment_status,created_at:o.created_at}}
-let staffToken="";
+let staffToken="",staffRole="";
+const cloud=live&&!lan;
 async function request(path,body,token="",method="POST"){
  if(!configured)throw Error("Backend not configured");
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);
@@ -35,7 +36,8 @@ async function request(path,body,token="",method="POST"){
  if(!res.ok)throw Error("HTTP "+res.status);return await res.json();}finally{clearTimeout(timeout)}
 }
 const rpc=(name,body,token)=>request("/rest/v1/rpc/"+name,body,token);
-async function submit({id,table,token,items}){
+async function submit({id,table,token,items,expectedTotal}){
+ if(cloud){if(!validId(id)||!validId(token)||!Number.isInteger(table)||table<1||table>100||!Number.isInteger(expectedTotal)||expectedTotal<1||!Array.isArray(items)||items.length<1||items.length>20)throw Error("Invalid order");return rpc("safra_submit_order_v6",{p_id:id,p_table:table,p_token:token,p_items:items,p_expected_total:expectedTotal});}
  const rows=normalize(items);
  if(!validId(id)||!Number.isInteger(table)||table<1||table>100)throw Error("Invalid table or order");
  if(live){if(!validId(token))throw Error("Invalid table token");return rpc("safra_submit_order",{p_id:id,p_table:table,p_token:token,p_items:rows.map(({id,qty})=>({id,qty}))});}
@@ -45,8 +47,8 @@ async function submit({id,table,token,items}){
  demoWrite([order,...orders].slice(0,100));return publicOrder(order);
 }
 async function status(id){if(!validId(id))throw Error("Invalid order");if(live)return rpc("safra_order_status",{p_id:id});const o=demoRead().find(x=>x.id===id);return o?publicOrder(o):null;}
-async function login(email,password){if(!live)return true;const x=await request("/auth/v1/token?grant_type=password",{email,password});staffToken=x.access_token||"";if(!staffToken)throw Error("Sign in failed");try{await list();return true}catch(e){staffToken="";throw e}}
-function logout(){const t=staffToken;staffToken="";if(lan&&t)rpc("safra_logout",{},t).catch(()=>{});}
+async function login(email,password){if(!live)return true;const x=await request("/auth/v1/token?grant_type=password",{email,password});staffToken=x.access_token||"";if(!staffToken)throw Error("Sign in failed");try{staffRole=cloud?await rpc("safra_my_role",{},staffToken):"owner";if(!["owner","kitchen","cashier"].includes(staffRole))throw Error("Staff role required");await list();return true}catch(e){staffToken="";staffRole="";throw e}}
+function logout(){const t=staffToken;staffToken="";staffRole="";if(lan&&t)rpc("safra_logout",{},t).catch(()=>{});}
 async function list(){if(!live)return demoRead();if(!staffToken)throw Error("Sign in required");return rpc("safra_staff_orders",{},staffToken)}
 async function transition(id,next){if(!validId(id)||!states.includes(next))throw Error("Invalid status");if(live){if(!staffToken)throw Error("Sign in required");return rpc("safra_staff_update",{p_id:id,p_status:next,p_paid:false,p_reference:null},staffToken);}
  const all=demoRead(),o=all.find(x=>x.id===id);if(!o||!nextStates[o.status]?.includes(next)||next==="cancelled"&&o.payment_status==="paid")throw Error("Invalid transition");o.status=next;demoWrite(all);return publicOrder(o);}
@@ -55,5 +57,7 @@ async function markPaid(id,reference){if(!validId(id)||typeof reference!=="strin
 async function demoPay(id){if(lan)return rpc("safra_test_payment",{p_id:id});if(live)throw Error("Demo only");return markPaid(id,"DEMO");}
 function resetDemo(){if(live)throw Error("Demo only");demoWrite([]);}
 function paymentUrl(){if(!configured||lan)return "";try{const u=new URL(config.kaspiPayUrl);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&(u.hostname==="kaspi.kz"||u.hostname.endsWith(".kaspi.kz"))?u.href:""}catch(e){return ""}}
-g.SAFRA={mode,lan,testPayments:lan||!live,configured,catalog,uuid,validId,esc,money,ref,normalize,submit,status,login,logout,list,transition,markPaid,demoPay,resetDemo,paymentUrl,nextStates};
+const ownerRpc=(name,body={})=>{if(!cloud||staffRole!=="owner"||!staffToken)throw Error("Owner login required");return rpc(name,body,staffToken);};
+async function loadMenu(){if(!cloud)throw Error("Cloud mode required");return rpc("safra_public_menu",{});}
+g.SAFRA={mode,lan,cloud,loadMenu,role:()=>staffRole,ownerMenu:()=>ownerRpc("safra_owner_menu"),saveMenu:item=>ownerRpc("safra_owner_save_menu",{p_item:item}),ownerTables:()=>ownerRpc("safra_owner_tables"),saveTable:(table,active,rotate=false)=>ownerRpc("safra_owner_save_table",{p_table:table,p_active:active,p_rotate:rotate}),testPayments:lan||!live,configured,catalog,uuid,validId,esc,money,ref,normalize,submit,status,login,logout,list,transition,markPaid,demoPay,resetDemo,paymentUrl,nextStates};
 })(window);
