@@ -32,3 +32,13 @@ jobs:
       - run: psql -h 127.0.0.1 -U postgres -d safra_test -f supabase/acceptance.sql
         env:
           PGPASSWORD: test-only
+
+      - name: Build and validate public deployment
+        run: |
+          node build-staging.mjs
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";assert.deepEqual(fs.readdirSync("dist").sort(),["admin.html","index.html","kitchen.html","order-system.js","safra-config.js"].sort());const c=fs.readFileSync("dist/safra-config.js","utf8");assert.ok(c.includes("sb_publishable_"));assert.ok(!c.includes("service_role")&&!c.includes("sb_secret_"));console.log("Static deployment contents verified")'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SAFRA-v6-staging-site
+          path: dist/
+          retention-days: 7

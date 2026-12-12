@@ -1,2 +1,4 @@
 # SAFRA staging deployment
 Cloud project is configured with a publishable browser key only; no merchant link. Do not use for real customer payments. Deploy branch v6-cloud-pilot to a separate Netlify site on a verified Free plan. Build command node build-staging.mjs, publish dist. Do not publish the repository root. GitHub Pages remains the v5 demonstration. Staff accounts must be created with Supabase Auth and role assigned to the intended user; do not put passwords or private tokens into Git. Before pilot, test authenticated and anonymous browser requests and verify security findings, data residency requirements and merchant agreement.
+
+One-click Git deployment (separate site): https://app.netlify.com/start/deploy?repository=https://github.com/Blankshutdown/nfc-menu-demo&branch=v6-cloud-pilot . Verify the selected branch and free plan before starting. Existing NFC demo remains unchanged.
