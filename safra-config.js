@@ -1,7 +1,7 @@
-// Public configuration only. NEVER put a service_role key, merchant credentials or staff passwords here.
-window.SAFRA_CONFIG = {
-  mode: "demo",
-  supabaseUrl: "",
-  publishableKey: "",
-  kaspiPayUrl: ""
+// Public browser configuration for SAFRA staging. No secrets or merchant link.
+window.SAFRA_CONFIG={
+  "mode": "live",
+  "supabaseUrl": "https://jevucqtaffplnbixreiu.supabase.co",
+  "publishableKey": "sb_publishable_9qNMqc5zRmnQoQp2Sh2ORw_Zk-DzOwN",
+  "kaspiPayUrl": ""
 };
