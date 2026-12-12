@@ -1,0 +1,34 @@
+name: SAFRA v6 staging checks
+on:
+  push:
+    branches: [v6-cloud-pilot]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: safra_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check order-system.js && node --test server.test.mjs
+      - run: |
+          node --input-type=module -e 'import fs from "node:fs";for(const f of ["index.html","admin.html","kitchen.html"]){for(const m of fs.readFileSync(f,"utf8").matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(m[1]);console.log(f+" syntax passed")}'
+      - run: psql -h 127.0.0.1 -U postgres -d safra_test -f supabase/acceptance.sql
+        env:
+          PGPASSWORD: test-only
